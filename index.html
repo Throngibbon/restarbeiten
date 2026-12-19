@@ -359,7 +359,7 @@ async function exportPdf(){
     const cols=[{t:'Nr.',w:10},{t:'Kunde / Adresse',w:72},{t:'Vorgang',w:46},{t:'Datum',w:27},{t:'Status',w:25}];
     const head=()=>{doc.setFillColor(...INK);doc.rect(M,y,CW,7.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255,255,255);
       let x=M;for(const c of cols){doc.text(c.t,x+2,y+5);x+=c.w}y+=7.5};
-    const label=t=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...CU);doc.text(t.toUpperCase(),M+2,y+3.5);y+=6};
+    const label=t=>{doc.setFillColor(...INK);doc.rect(M,y,CW,7.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255,255,255);doc.text(t,M+2,y+5);y+=10};
     let first=true;
     for(const [n,i] of rows.entries()){
       doc.setFontSize(9.5);
@@ -370,7 +370,7 @@ async function exportPdf(){
       doc.setFontSize(10.5);
       const desc=i.beschreibung?doc.splitTextToSize(i.beschreibung,CW-4):[];
       // Kopf + Zeile + Anfang der Beschreibung zusammenhalten
-      if(need(7.5+rh+(desc.length?8+Math.min(desc.length,3)*4.8:0))||first){head();first=false}
+      if(need(7.5+rh+(desc.length?12+Math.min(desc.length,3)*4.8:0))||first){head();first=false}
       doc.setFillColor(247,247,250);doc.rect(M,y,CW,rh,'F');
       let x=M;
       cells.forEach((c,k)=>{c.forEach((l,j)=>{
@@ -388,7 +388,7 @@ async function exportPdf(){
       const fotos=i.fotos||[];
       if(fotos.length){
         const gap=5,fw=(CW-gap)/2,fh=fw*.72;
-        need(8+fh);label('Fotos ('+fotos.length+')');
+        need(10+fh);label('Fotos ('+fotos.length+')');
         for(let k=0;k<fotos.length;k+=2){
           need(fh+gap);
           for(let j=0;j<2&&k+j<fotos.length;j++){
@@ -438,7 +438,7 @@ $('pdf').onclick=exportPdf;
   await load();
 })();
 /* ---------- Updates ---------- */
-const VERSION='1.5.2';
+const VERSION='1.5.3';
 $('ver').textContent='Version '+VERSION;
 let reg=null,reloading=false,wantUpd=false;
 const showUpd=()=>{$('upd').hidden=false};
