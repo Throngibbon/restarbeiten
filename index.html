@@ -120,6 +120,8 @@ dialog h4{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 18px;color:var(--mut
 .dacts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .dacts button{min-height:48px;border-radius:12px;border:0;font-weight:700;background:var(--card2)}
 .dacts .x{background:var(--red);color:#fff}
+.pacts{display:grid;gap:10px}.pacts button{min-height:50px;border-radius:12px;border:0;font-weight:700;font-size:17px;background:var(--card2)}
+.pacts .x{background:var(--cu);color:#fff}
 #viewer{padding:0;background:#000;max-width:100vw;max-height:100dvh;width:100vw;height:100dvh;margin:0;border-radius:0}
 #viewer img{width:100%;height:100%;object-fit:contain}
 #viewer button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:rgba(255,255,255,.22);color:#fff;font-weight:700}
@@ -204,6 +206,9 @@ dialog h4{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 18px;color:var(--mut
 
 <dialog id="confirm"><h4>Eintrag löschen?</h4><p>Der Eintrag und seine Fotos werden entfernt.</p>
   <div class="dacts"><button id="cNo">Abbrechen</button><button class="x" id="cYes">Löschen</button></div>
+</dialog>
+<dialog id="pdfDlg"><h4>PDF ist fertig</h4><p id="pName"></p>
+  <div class="pacts"><button class="x" id="pDown" type="button">Herunterladen</button><button id="pShare" type="button">Teilen …</button><button id="pNo" type="button">Schließen</button></div>
 </dialog>
 <dialog id="viewer"><img id="vImg" alt="Foto"><button id="vClose">Schließen</button></dialog>
 
@@ -409,13 +414,24 @@ async function exportPdf(){
   }catch(err){toast(err?.message==='lib'?'PDF-Modul nicht geladen':'PDF fehlgeschlagen')}
   finally{$('pdf').disabled=false}
 }
+let pdfOut=null;
 async function deliver(blob,name){
-  if(dl){try{await dl.save({filename:name,data:blob});toast('PDF gespeichert');return}catch(e){if(e?.code==='declined'||e?.code==='rate_limited')return}}
-  const file=new File([blob],name,{type:'application/pdf'});
-  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e?.name==='AbortError')return}}
-  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(u),60000);toast('PDF erstellt');
+  pdfOut={blob,name,file:new File([blob],name,{type:'application/pdf'})};
+  $('pName').textContent=name+' · '+(blob.size/1048576<0.1?Math.max(1,Math.round(blob.size/1024))+' KB':(blob.size/1048576).toFixed(1).replace('.',',')+' MB');
+  $('pShare').hidden=!navigator.canShare?.({files:[pdfOut.file]});
+  try{$('pdfDlg').showModal()}catch{downloadPdf()}
 }
+async function downloadPdf(){
+  const {blob,name}=pdfOut;$('pdfDlg').close?.();
+  if(dl){try{await dl.save({filename:name,data:blob});toast('PDF gespeichert');return}catch(e){if(e?.code==='declined'||e?.code==='rate_limited')return}}
+  const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);toast('PDF wird heruntergeladen');
+}
+async function sharePdf(){
+  const {file,name}=pdfOut;$('pdfDlg').close();
+  try{await navigator.share({files:[file],title:name})}catch(e){if(e?.name!=='AbortError')downloadPdf()}
+}
+$('pDown').onclick=downloadPdf;$('pShare').onclick=sharePdf;$('pNo').onclick=()=>$('pdfDlg').close();
 $('pdf').onclick=exportPdf;
 
 /* ---------- Start ---------- */
@@ -425,7 +441,7 @@ $('pdf').onclick=exportPdf;
   await load();
 })();
 /* ---------- Updates ---------- */
-const VERSION='1.5.0';
+const VERSION='1.5.1';
 $('ver').textContent='Version '+VERSION;
 let reg=null,reloading=false,wantUpd=false;
 const showUpd=()=>{$('upd').hidden=false};
