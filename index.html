@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Letzter Handgriff</title>
-<meta name="claude:search" content="Letzter Handgriff: Offline-Formular-App zum Erfassen von Restarbeiten auf der Baustelle, mit Kunde, Adresse, Vorgangsnummer, Beschreibung, Status offen oder erledigt, automatischem Datum und Fotos von der Kamera. Einträge werden lokal auf dem Gerät gespeichert und in einer filterbaren Liste mit Fotovorschau angezeigt, die sich als PDF mit Fotos exportieren lässt. Ähnlich einer Mängelliste oder einem Baustellen-Notizblock für Handwerker, im Stil einer iPhone-App.">
+<title>Restarbeiten</title>
+<meta name="claude:search" content="Restarbeiten: Offline-Formular-App zum Erfassen von Restarbeiten auf der Baustelle, mit Kunde, Adresse, Vorgangsnummer, Beschreibung, Status offen oder erledigt, automatischem Datum und Fotos von der Kamera. Einträge werden lokal auf dem Gerät gespeichert und in einer filterbaren Liste mit Fotovorschau angezeigt, die sich als PDF mit Fotos exportieren lässt. Ähnlich einer Mängelliste oder einem Baustellen-Notizblock für Handwerker, im Stil einer iPhone-App.">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Handgriff">
+<meta name="apple-mobile-web-app-title" content="Restarbeiten">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -142,7 +142,7 @@ dialog h4{margin:0 0 6px;font-size:18px}dialog p{margin:0 0 18px;color:var(--mut
 <section id="vList">
   <div class="wrap head">
     <p class="date" id="today"></p>
-    <h1><img src="icon-192.png" alt="" width="40" height="40">Letzter Handgriff</h1>
+    <h1><img src="icon-192.png" alt="" width="40" height="40">Restarbeiten</h1>
     <p class="slogan">Der Rest ist Formsache.</p>
     <div id="warn" class="warn" hidden></div>
     <div class="stats">
@@ -350,10 +350,10 @@ async function exportPdf(){
     let y=M;
     const logo=await toJpeg('icon-192.png',192);
     if(logo)doc.addImage(logo.d,'JPEG',M,y,14,14);
-    doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...INK);doc.text('Letzter Handgriff',M+18,y+6.5);
+    doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...INK);doc.text('Restarbeiten',M+18,y+6.5);
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...MUT);
     const fl={alle:'alle',offen:'nur offene',erledigt:'nur erledigte'}[filter];
-    doc.text('Restarbeiten  ·  Stand '+fmt(today())+'  ·  '+rows.length+(rows.length===1?' Eintrag':' Einträge')+' ('+fl+')',M+18,y+12);
+    doc.text('Stand '+fmt(today())+'  ·  '+rows.length+(rows.length===1?' Eintrag':' Einträge')+' ('+fl+')',M+18,y+12);
     y+=19;doc.setFillColor(...CU);doc.rect(M,y-.4,CW,.8,'F');y+=7;
     const need=h=>{if(y+h>H-M-8){doc.addPage();y=M;return true}return false};
     const cols=[{t:'Nr.',w:10},{t:'Kunde / Adresse',w:72},{t:'Vorgang',w:46},{t:'Datum',w:27},{t:'Status',w:25}];
@@ -404,7 +404,7 @@ async function exportPdf(){
     }
     const pages=doc.getNumberOfPages();
     for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.setFont('helvetica','normal');
-      doc.text('Letzter Handgriff – Der Rest ist Formsache.',M,H-8);doc.text('Seite '+p+' von '+pages,W-M,H-8,{align:'right'})}
+      doc.text('Restarbeiten – Der Rest ist Formsache.',M,H-8);doc.text('Seite '+p+' von '+pages,W-M,H-8,{align:'right'})}
     const name='Restarbeiten_'+today()+'.pdf';
     const blob=doc.output('blob');
     await deliver(blob,name);
@@ -438,7 +438,7 @@ $('pdf').onclick=exportPdf;
   await load();
 })();
 /* ---------- Updates ---------- */
-const VERSION='1.5.3';
+const VERSION='1.5.4';
 $('ver').textContent='Version '+VERSION;
 let reg=null,reloading=false,wantUpd=false;
 const showUpd=()=>{$('upd').hidden=false};
