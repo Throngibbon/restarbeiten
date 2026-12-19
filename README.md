@@ -16,4 +16,4 @@ Alle Einträge und Fotos bleiben nur auf dem Gerät (IndexedDB). Dieses Reposito
 
 `VERSION` in `sw.js` und `index.html` erhöhen und pushen. Die App zeigt dann „Neue Version verfügbar“.
 
-jsPDF (MIT-Lizenz) liegt unter `lib/`.
+jsPDF (MIT) und Tesseract.js (Apache 2.0, Texterkennung offline) liegen unter `lib/`.
