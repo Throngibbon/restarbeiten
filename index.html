@@ -354,56 +354,53 @@ async function exportPdf(){
     doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...MUT);
     const fl={alle:'alle',offen:'nur offene',erledigt:'nur erledigte'}[filter];
     doc.text('Restarbeiten  ·  Stand '+fmt(today())+'  ·  '+rows.length+(rows.length===1?' Eintrag':' Einträge')+' ('+fl+')',M+18,y+12);
-    y+=19;doc.setDrawColor(...CU);doc.setLineWidth(.8);doc.line(M,y,W-M,y);y+=7;
+    y+=19;doc.setFillColor(...CU);doc.rect(M,y-.4,CW,.8,'F');y+=7;
     const need=h=>{if(y+h>H-M-8){doc.addPage();y=M;return true}return false};
-    // Tabelle
-    const cols=[{t:'Nr.',w:9},{t:'Kunde / Adresse',w:48},{t:'Vorgang',w:22},{t:'Beschreibung',w:67},{t:'Datum',w:19},{t:'Status',w:15}];
+    const cols=[{t:'Nr.',w:10},{t:'Kunde / Adresse',w:72},{t:'Vorgang',w:46},{t:'Datum',w:27},{t:'Status',w:25}];
     const head=()=>{doc.setFillColor(...INK);doc.rect(M,y,CW,7.5,'F');doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255,255,255);
       let x=M;for(const c of cols){doc.text(c.t,x+2,y+5);x+=c.w}y+=7.5};
-    head();
-    rows.forEach((i,n)=>{
-      doc.setFontSize(9);
-      const cells=[[String(n+1)],
-        [...doc.splitTextToSize(i.kunde||'Ohne Kunde',cols[1].w-4),...(i.adresse?doc.splitTextToSize(i.adresse,cols[1].w-4):[])],
-        doc.splitTextToSize(i.vorgang||'–',cols[2].w-4),
-        doc.splitTextToSize(i.beschreibung||'–',cols[3].w-4),
-        [fmt(i.datum)],[i.status==='erledigt'?'erledigt':'offen']];
-      const kl=doc.splitTextToSize(i.kunde||'Ohne Kunde',cols[1].w-4).length;
-      const rh=Math.max(...cells.map(c=>c.length))*4+4;
-      if(need(rh))head();
-      if(n%2){doc.setFillColor(247,247,250);doc.rect(M,y,CW,rh,'F')}
+    const label=t=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...CU);doc.text(t.toUpperCase(),M+2,y+3.5);y+=6};
+    let first=true;
+    for(const [n,i] of rows.entries()){
+      doc.setFontSize(9.5);
+      const kun=doc.splitTextToSize(i.kunde||'Ohne Kunde',cols[1].w-4);
+      const cells=[[String(n+1)],[...kun,...(i.adresse?doc.splitTextToSize(i.adresse,cols[1].w-4):[])],
+        doc.splitTextToSize(i.vorgang||'–',cols[2].w-4),[fmt(i.datum)],[i.status==='erledigt'?'erledigt':'offen']];
+      const rh=Math.max(...cells.map(c=>c.length))*4.2+4.5;
+      doc.setFontSize(10.5);
+      const desc=i.beschreibung?doc.splitTextToSize(i.beschreibung,CW-4):[];
+      // Kopf + Zeile + Anfang der Beschreibung zusammenhalten
+      if(need(7.5+rh+(desc.length?8+Math.min(desc.length,3)*4.8:0))||first){head();first=false}
+      doc.setFillColor(247,247,250);doc.rect(M,y,CW,rh,'F');
       let x=M;
-      cells.forEach((c,k)=>{
-        c.forEach((l,j)=>{
-          const bold=k===1&&j<kl;doc.setFont('helvetica',bold||k===0?'bold':'normal');
-          doc.setTextColor(...(k===5?(i.status==='erledigt'?OK:CU):(k===1&&!bold)?MUT:INK));
-          if(k===5)doc.setFont('helvetica','bold');
-          doc.text(l,x+2,y+5+j*4)});
-        x+=cols[k].w});
-      y+=rh;doc.setDrawColor(227,227,232);doc.setLineWidth(.2);doc.line(M,y,W-M,y);
-    });
-    // Fotoanhang
-    const withFotos=rows.map((i,n)=>[i,n]).filter(([i])=>i.fotos?.length);
-    if(withFotos.length){
-      doc.addPage();y=M;
-      doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(...INK);doc.text('Fotos',M,y+5);y+=12;
-      const gap=5,fw=(CW-gap)/2,fh=fw*.75;
-      for(const [i,n] of withFotos){
-        need(10+fh);
-        doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...INK);
-        doc.text((n+1)+'  ·  '+(i.kunde||'Ohne Kunde')+(i.vorgang?'  ·  Vorgang '+i.vorgang:''),M,y+4);
-        doc.setFillColor(...CU);doc.rect(M,y+5.6,20,.8,'F');y+=10;
-        for(let k=0;k<i.fotos.length;k+=2){
+      cells.forEach((c,k)=>{c.forEach((l,j)=>{
+        const bold=k===0||k===4||(k===1&&j<kun.length);
+        doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);
+        doc.setTextColor(...(k===4?(i.status==='erledigt'?OK:CU):(k===1&&!bold)?MUT:INK));
+        doc.text(l,x+2,y+5.2+j*4.2)});x+=cols[k].w});
+      y+=rh+3;
+      if(desc.length){
+        label('Beschreibung');
+        doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(...INK);
+        for(const l of desc){if(need(5)){}doc.text(l,M+2,y+3.5);y+=4.8}
+        y+=3;
+      }
+      const fotos=i.fotos||[];
+      if(fotos.length){
+        const gap=5,fw=(CW-gap)/2,fh=fw*.72;
+        need(8+fh);label('Fotos ('+fotos.length+')');
+        for(let k=0;k<fotos.length;k+=2){
           need(fh+gap);
-          for(let j=0;j<2&&k+j<i.fotos.length;j++){
-            const im=await toJpeg(i.fotos[k+j],1400);if(!im)continue;
-            const x=M+j*(fw+gap);const r=Math.min(fw/im.w,fh/im.h),w=im.w*r,h=im.h*r;
-            doc.setFillColor(242,242,247);doc.rect(x,y,fw,fh,'F');doc.addImage(im.d,'JPEG',x+(fw-w)/2,y+(fh-h)/2,w,h);
+          for(let j=0;j<2&&k+j<fotos.length;j++){
+            const im=await toJpeg(fotos[k+j],1400);if(!im)continue;
+            const fx=M+j*(fw+gap);const r=Math.min(fw/im.w,fh/im.h),w=im.w*r,h=im.h*r;
+            doc.setFillColor(242,242,247);doc.rect(fx,y,fw,fh,'F');doc.addImage(im.d,'JPEG',fx+(fw-w)/2,y+(fh-h)/2,w,h);
           }
           y+=fh+gap;
         }
-        y+=4;
       }
+      y+=4;
+      if(n<rows.length-1){doc.setDrawColor(200,200,208);doc.setLineWidth(.4);doc.line(M,y,W-M,y);y+=8}
     }
     const pages=doc.getNumberOfPages();
     for(let p=1;p<=pages;p++){doc.setPage(p);doc.setFontSize(8.5);doc.setTextColor(...MUT);doc.setFont('helvetica','normal');
@@ -441,7 +438,7 @@ $('pdf').onclick=exportPdf;
   await load();
 })();
 /* ---------- Updates ---------- */
-const VERSION='1.5.1';
+const VERSION='1.5.2';
 $('ver').textContent='Version '+VERSION;
 let reg=null,reloading=false,wantUpd=false;
 const showUpd=()=>{$('upd').hidden=false};

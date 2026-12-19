@@ -1,6 +1,6 @@
 // Offline-Cache für „Letzter Handgriff“
 // Bei jeder neuen Version VERSION erhöhen (gleich wie in index.html).
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 const CACHE = 'letzter-handgriff-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'lib/jspdf.umd.min.js'];
 
