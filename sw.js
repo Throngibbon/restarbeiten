@@ -1,6 +1,6 @@
 // Offline-Cache für „Restarbeiten“
 // Bei jeder neuen Version VERSION erhöhen (gleich wie in index.html).
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 const CACHE = 'letzter-handgriff-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'lib/jspdf.umd.min.js',
   'lib/ocr/tesseract.min.js', 'lib/ocr/worker.min.js', 'lib/ocr/tesseract-core-simd-lstm.wasm.js', 'lib/ocr/deu.traineddata.gz'];

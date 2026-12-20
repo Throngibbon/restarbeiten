@@ -370,14 +370,24 @@ const NOISE=/(rechnung|angebot|lieferschein|datum|telefon|tel\.|fax|e-?mail|www\
 const STREET=/(stra(ß|ss)e|str\.|weg\b|platz\b|allee\b|ring\b|gasse\b|damm\b|ufer\b|chaussee\b|steig\b|pfad\b|markt\b|hof\b|\b[a-zäöüß]+\s+\d+\s*[a-z]?$)/i;
 const PLZ=/\b(\d{5})\s+([A-ZÄÖÜ][\wäöüß\.\- ]+)/;
 function parseOcr(text){
-  const L=text.split(/\n/).flatMap(l=>l.split(/\s+(?=(?:datum|auftrags?|vorgangs?|kunden|kd|tel|telefon|fax|bestell|rechnungs|beleg|kommission|projekt|seite|e-?mail)\b)/i)).map(l=>l.replace(/\s+/g,' ').replace(/^[|:;,.\-_ ]+|[|;,_ ]+$/g,'').trim()).filter(l=>l.length>1);
+  const L=text.split(/\n/).flatMap(l=>l.split(/\s+(?=(?:datum|auftrags?|vorgangs?|kunden|kd|tel|telefon|fax|bestell|rechnungs|beleg|kommission|projekt|seite|e-?mail)\b)/i)).map(l=>l.replace(/\s+/g,' ').replace(/^[|:;,.\-_ ]+|[|;,_ >›»<«]+$/g,'').replace(/(\d+\s?[a-zA-Z]?)\s+[7>›»\/]$/,'$1').trim()).filter(l=>l.length>1);
   const out={kunde:'',adresse:'',vorgang:'',lines:L};
+  // 1) Abschnitte mit Überschrift (z. B. aus Auftrags-Apps: „Ansprechperson“, „Projektadresse“)
+  const SEC={kunde:/^(ansprechpartner(in)?|ansprechperson|kunde|kundin|auftraggeber(in)?|bauherr(in)?|kontakt(person)?|name)\s*:?$/i,
+    adresse:/^(projektadresse|objektadresse|einsatzadresse|einsatzort|baustelle|lieferadresse|anschrift|adresse|objekt)\s*:?$/i,
+    vorgang:/^(vorgangs?(nummer|-?nr\.?)?|auftrags?(nummer|-?nr\.?)|projektnummer|projekt-?nr\.?|kommission(snummer)?)\s*:?$/i};
+  const ANYLAB=new RegExp(Object.values(SEC).map(r=>r.source).join('|')+'|^(projekt|termin|datum|status|beschreibung|notiz(en)?|telefon|e-?mail|mobil)\\s*:?$','i');
+  const sec={};
+  L.forEach((l,i)=>{for(const k in SEC){if(!sec[k]&&SEC[k].test(l)){const v=[];for(let j=i+1;j<L.length&&j<=i+3&&!ANYLAB.test(L[j]);j++)v.push(L[j]);if(v.length)sec[k]=v}}});
+  if(sec.kunde)out.kunde=sec.kunde[0];
+  if(sec.adresse)out.adresse=sec.adresse.filter(x=>!/^\+?\d[\d\s\/-]{6,}$/.test(x)).join(', ');
+  if(sec.vorgang)out.vorgang=(sec.vorgang[0].match(/[A-Z0-9][A-Z0-9\-\/\.]{2,}/i)||[''])[0];
+  const fill=(k,v)=>{if(!out[k]&&v)out[k]=v};
   const lab=(re)=>{for(const [i,l] of L.entries()){const m=l.match(re);if(m){const v=l.slice(m.index+m[0].length).replace(/^[\s:.#-]+/,'').trim();return v||L[i+1]||''}}return ''};
   // Vorgangsnummer
-  let v=lab(/(vorgangs?|auftrags?|kommissions?|projekt|beleg|bestell)[\s\-]*(nr|nummer|no|num)?\.?/i);
-  if(v)v=(v.match(/[A-Z0-9][A-Z0-9\-\/\.]{2,}/i)||[''])[0];
-  if(!v){const m=text.match(/\b[A-Z]{2,5}[-\/ ]?\d{3,}(?:[-\/]\d+)?\b/);if(m)v=m[0]}
-  out.vorgang=v;
+  let v=(text.match(/\b[A-Z]{2,5}[-\/ ]?\d{3,}(?:[-\/]\d+)?\b/)||[''])[0];
+  if(!v){v=lab(/(vorgangs?|auftrags?|kommissions?|projekt|beleg|bestell)[\s\-]*(nr|nummer|no|num)\.?/i);v=(v.match(/\b[A-Z0-9]*\d[A-Z0-9\-\/\.]{2,}/i)||[''])[0]}
+  fill('vorgang',v);
   // Adresse
   let pi=L.findIndex(l=>PLZ.test(l)&&!NOISE.test(l)&&!/[·•|]/.test(l)&&l.length<48);if(pi<0)pi=L.findIndex(l=>PLZ.test(l)&&!NOISE.test(l));
   let adrLab=lab(/(anschrift|adresse|baustelle|objekt|lieferadresse)\s*:?/i);
@@ -386,12 +396,12 @@ function parseOcr(text){
     const ort=pm[1]+' '+pm[2].trim();
     let street=before&&STREET.test(before)?before:'';let si=pi;
     if(!street){for(let j=pi-1;j>=Math.max(0,pi-3);j--){if(STREET.test(L[j])&&!/:/.test(L[j])&&!NOISE.test(L[j])){street=L[j];si=j;break}}}
-    out.adresse=[street,ort].filter(Boolean).join(', ');
+    fill('adresse',[street,ort].filter(Boolean).join(', '));
     // Name: Label oder Zeile über der Straße
     let k=lab(/^(kunde|auftraggeber|name|bauherr|herr|frau|firma)\b\s*:?/i);
     if(!k){for(let j=si-1;j>=Math.max(0,si-3);j--){const c=L[j];if(c&&!NOISE.test(c)&&!/:/.test(c)&&!/\d{3,}/.test(c)&&!STREET.test(c)&&c.length<60){k=c;break}}}
-    out.kunde=k.replace(/^(herrn?|frau|familie)\s+/i,m=>m);
-  }else if(adrLab){out.adresse=adrLab}
+    fill('kunde',k);
+  }else if(adrLab){fill('adresse',adrLab)}
   if(!out.kunde)out.kunde=lab(/^(kunde|auftraggeber|name|bauherr)\b\s*:?/i);
   return out;
 }
@@ -530,7 +540,7 @@ $('pdf').onclick=exportPdf;
   await load();
 })();
 /* ---------- Updates ---------- */
-const VERSION='1.6.0';
+const VERSION='1.6.1';
 $('ver').textContent='Version '+VERSION;
 let reg=null,reloading=false,wantUpd=false;
 const showUpd=()=>{$('upd').hidden=false};
